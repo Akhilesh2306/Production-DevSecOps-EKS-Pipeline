@@ -30,15 +30,108 @@ jobs:
 
     steps:
       # Fetch the repository so Trivy can scan it
-      - name: Checkout source code
+      - name: 01-Checkout source code
         uses: actions/checkout@v7
 
       # Scan the repo for vulnerable dependencies and leaked secrets
-      - name: Run Trivy Repo Security Scan
+      - name: 02-Run Trivy Repo Security Scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: repo # Scan the source tree, not a container image
           scan-ref: ${{ github.workspace }} # Path of the checked-out repo
-          scanners: vuln,secret,misconfig,license
+          scanners: vuln,secret,misconfig,license # Check dependency CVEs, hardcoded secrets, IaC/K8s misconfigs, and licenses
           severity: CRITICAL,HIGH # Report only critical and high findings
           exit-code: "1" # Fail the job if any such finding exists
+
+  # Build and test the backend only after the security scan passes
+  backend-job:
+    name: Backend | Build and Test
+    runs-on: ubuntu-26.04
+    needs: trivy-scan-job
+
+    # Run all shell steps from the backend module directory
+    defaults:
+      run:
+        working-directory: app/backend
+
+    steps:
+      - name: 01-Checkout source code
+        uses: actions/checkout@v7
+
+      # Install JDK and cache Maven dependencies keyed on pom.xml
+      - name: 02-Setup Java Backend
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: app/backend/pom.xml
+
+      - name: 03-Verify Java version
+        run: java --version
+
+      # verify runs compile, unit tests, and packaging; batch mode keeps CI logs non-interactive
+      - name: 04-Build, Test, and Package backend
+        run: mvn --batch-mode clean verify
+
+      # List artifacts and reports to confirm the build produced them
+      - name: 05-Inspect backend Build outputs
+        run: |
+          echo "=== Maven Build Outputs ==="
+          ls -lah target/
+
+          echo "=== Unit Test Reports ==="
+          ls -lah target/surefire-reports/
+
+          echo "=== JaCoCo Coverage Reports ==="
+          ls -lah target/site/jacoco/
+
+  # Build and test the frontend after the security scan; runs in parallel with backend-job
+  frontend-job:
+    name: Frontend | Build and Test
+    runs-on: ubuntu-26.04
+    needs: trivy-scan-job
+
+    # Run all shell steps from the frontend module directory
+    defaults:
+      run:
+        working-directory: app/frontend
+
+    steps:
+      - name: 01-Checkout source code
+        uses: actions/checkout@v7
+
+      # Install Node.js and cache npm downloads keyed on package-lock.json
+      - name: 02-Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+
+      - name: 03-Verify Node.js and npm versions
+        run: |
+          node --version
+          npm --version
+
+      # npm ci installs exact lockfile versions for reproducible builds
+      - name: 04-Install Frontend Dependencies
+        run: npm ci
+
+      # Vite production build into dist/
+      - name: 05-Build Frontend Application
+        run: npm run build
+
+      # Vitest run with V8 coverage, written to coverage/
+      - name: 06-Run Frontend Tests & Generate Coverage
+        run: npm run test:coverage
+
+      # List build and coverage artifacts to confirm they were produced
+      - name: 07-Inspect Frontend Build and Test Outputs
+        run: |
+          echo "=== Frontend Build Outputs ==="
+          ls -lah dist/
+
+          echo "=== Frontend Coverage Reports ==="
+          ls -lah coverage/
+          ls -lah coverage/lcov.info
