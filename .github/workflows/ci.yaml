@@ -1,0 +1,27 @@
+name: HumpyLabs CI | Build, Scan and Publish
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - "bugfix/**"
+      - "hotfix/**"
+    paths:
+      - "app/frontend/**"
+      - "app/backend/**"
+      - ".github/workflows/**"
+      - "kubernetes/**"
+
+  workflow_dispatch:
+
+concurrency:
+  group: humpylabs-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-foundation-job:
+    name: Workflow Foundation
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v7

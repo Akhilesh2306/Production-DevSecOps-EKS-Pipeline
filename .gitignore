@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+target/
+build/
+coverage/
+
+# Environment and secrets - never commit real credentials
+.env
+.env.*
+*.pem
+*.key
+*-secret.yaml
+kubeconfig*
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Logs
+*.log
