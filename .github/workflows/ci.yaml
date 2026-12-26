@@ -1,27 +1,43 @@
 name: HumpyLabs CI | Build, Scan and Publish
 
 on:
+  # Run CI only on working branches; main is protected and updated via PRs
   push:
     branches:
       - "feature/**"
       - "bugfix/**"
       - "hotfix/**"
+    # Skip runs unless app code, workflows, or K8s manifests change
     paths:
       - "app/frontend/**"
       - "app/backend/**"
       - ".github/workflows/**"
       - "kubernetes/**"
 
+  # Allow manual runs from the Actions tab
   workflow_dispatch:
 
+# Cancel in-flight runs for the same branch when a newer commit is pushed
 concurrency:
   group: humpylabs-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  workflow-foundation-job:
-    name: Workflow Foundation
+  # First gate in the pipeline: scan the repository before any build happens
+  trivy-scan-job:
+    name: Repository Security Scan
     runs-on: ubuntu-26.04
+
     steps:
+      # Fetch the repository so Trivy can scan it
       - name: Checkout source code
         uses: actions/checkout@v7
+
+      # Scan the repo for vulnerable dependencies and leaked secrets
+      - name: Run Trivy Repo Security Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: repo                      # Scan the source tree, not a container image
+          scan-ref: ${{ github.workspace }}    # Path of the checked-out repo
+          severity: CRITICAL,HIGH              # Report only critical and high findings
+          exit-code: "1"                       # Fail the job if any such finding exists
