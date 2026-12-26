@@ -37,7 +37,8 @@ jobs:
       - name: Run Trivy Repo Security Scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          scan-type: repo                      # Scan the source tree, not a container image
-          scan-ref: ${{ github.workspace }}    # Path of the checked-out repo
-          severity: CRITICAL,HIGH              # Report only critical and high findings
-          exit-code: "1"                       # Fail the job if any such finding exists
+          scan-type: repo # Scan the source tree, not a container image
+          scan-ref: ${{ github.workspace }} # Path of the checked-out repo
+          scanners: vuln,secret,misconfig,license
+          severity: CRITICAL,HIGH # Report only critical and high findings
+          exit-code: "1" # Fail the job if any such finding exists
