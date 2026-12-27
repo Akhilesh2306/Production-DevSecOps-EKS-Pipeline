@@ -8,6 +8,14 @@ A production-grade CI/CD and DevSecOps pipeline built with **GitHub Actions**, d
 
 ## Pipeline Goals
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/pipeline-overview-dark.svg">
+  <img alt="Pipeline: commit on feature/*, Trivy security scan, build and test, SonarQube code quality, build and publish container images, deploy to DEV on EKS, PR to main, deploy to PROD on EKS with manual approval" src="docs/diagrams/pipeline-overview-light.svg">
+</picture>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart LR
     C[Commit on<br/>feature/*] --> S[Security scan<br/>Trivy]
@@ -18,6 +26,8 @@ flowchart LR
     D --> P[PR to main]
     P --> R[Deploy to PROD<br/>EKS, with approval]
 ```
+
+</details>
 
 | Area | What it covers |
 |---|---|
@@ -44,11 +54,21 @@ flowchart LR
 
 Defined in [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml). It runs on pushes to `feature/**`, `bugfix/**` and `hotfix/**` (only when app code, workflows or `k8s/` change) and on manual dispatch. Newer pushes cancel in-flight runs on the same branch.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/ci-workflow-dark.svg">
+  <img alt="CI workflow: the Trivy repository security scan gates two parallel jobs, backend build and test (JDK 21, mvn verify, JaCoCo) and frontend build and test (Node 24, Vite, Vitest coverage)" src="docs/diagrams/ci-workflow-light.svg">
+</picture>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart LR
     T[Repository Security Scan<br/>Trivy] --> BE[Backend: Build and Test<br/>JDK 21, mvn verify, JaCoCo]
     T --> FE[Frontend: Build and Test<br/>Node 24, Vite build, Vitest coverage]
 ```
+
+</details>
 
 | Job | What it does |
 |---|---|
@@ -76,6 +96,7 @@ GitHub Actions · Docker · Trivy · SonarQube · Amazon EKS · Amazon RDS (Post
 ├── app/                          # 3-tier user-management application
 │   ├── backend/                  # Spring Boot user-management API
 │   └── frontend/                 # React (Vite) UI served by Nginx
+├── docs/diagrams/                # README diagrams (SVG, light/dark); sources and generator in src/
 └── infra/                        # AWS infrastructure (ap-south-1)
     ├── eks/cluster-config.yaml   # eksctl cluster and managed node group
     ├── iam/                      # GitHub OIDC trust policies and least-privilege IAM policies
