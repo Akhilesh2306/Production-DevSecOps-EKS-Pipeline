@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DescribeEKSCluster",
+      "Effect": "Allow",
+      "Action": "eks:DescribeCluster",
+      "Resource": "arn:aws:eks:ap-south-1:<AWS_ACCOUNT_ID>:cluster/humpylabs-eks"
+    },
+    {
+      "Sid": "ReadPublishedECRImageMetadata",
+      "Effect": "Allow",
+      "Action": "ecr:DescribeImages",
+      "Resource": [
+        "arn:aws:ecr:ap-south-1:<AWS_ACCOUNT_ID>:repository/humpylabs-user-management-api",
+        "arn:aws:ecr:ap-south-1:<AWS_ACCOUNT_ID>:repository/humpylabs-user-management-ui"
+      ]
+    }
+  ]
+}
